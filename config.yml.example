@@ -22,10 +22,13 @@ defaults:
   allowed_video_codecs: [ h264 ]
   allowed_audio_codecs: [ aac ]
   # Source bitrates are compared as their h264 / aac equivalent (e.g. hevc counts 1.5x), also when capping the encode.
-  limit_video_bitrate: 2800         # kbps - an unknown bitrate is always re-encoded, also for audio
+  # An unknown video bitrate is estimated from the file size, audio of an unknown bitrate is always re-encoded.
+  limit_video_bitrate: 2800         # kbps
   # Larger videos are scaled down to fit a 16:9 box of this height (1080 -> 1920x1080, 2160 -> 3840x2160).
   limit_video_height: 1080
   limit_audio_channel_bitrate: 96   # kbps per channel
+  # Encode the video even when it is within every limit.
+  force_video_encode: false
 
   # Output written when a file does have to be re-encoded.
   target_extension: .mp4
@@ -44,6 +47,8 @@ defaults:
   # Preferred channel count when a language has several tracks. Without an exact match, the fewest channels above it
   # win, else the most channels below it.
   target_audio_channels: 2
+  # Language assumed for audio tracks tagged 'und' or not tagged at all, e.g. eng. Empty (default) keeps 'und'.
+  undefined_audio_language: ""
 
   # Wait with a file while the disk lacks the space for its output, instead of failing halfway through. Set to false
   # for a network share that reports a free space that is not really there to use.
@@ -53,6 +58,8 @@ defaults:
   # for Jellyfin: movie.cs.srt, movie.forced.cs.srt, movie.2.cs.srt. Bitmap subtitles (PGS, VobSub) are skipped.
   # Empty (default) disables the extraction.
   target_subtitle_languages: [ ]
+  # The same as undefined_audio_language, for subtitles.
+  undefined_subtitle_language: ""
 
 # Watched directories. Relative paths are resolved against BAYCONE_LOCATIONS.
 locations:

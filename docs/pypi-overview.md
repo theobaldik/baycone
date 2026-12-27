@@ -20,7 +20,7 @@ watches media libraries and processes new files automatically.
 - Copies streams that are already within limits; a container mismatch alone is fixed by a remux
 - Scales down to fit 1920×1080 (configurable), crops black bars and tone maps HDR10 / HLG to SDR
 - Keeps the original audio language plus your preferred ones, one track per language at the preferred channel count
-- Extracts text subtitles to UTF-8 `.srt` files
+- Extracts all text subtitles of the languages you choose to UTF-8 `.srt` files, named for Jellyfin by their kind
 - Detects copies that were cut off, kills a hung ffmpeg, and resumes an interrupted encode from its second pass
 - Writes the output in one step after it is safely on disk; the input file is never modified
 

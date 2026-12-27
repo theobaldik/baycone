@@ -120,7 +120,11 @@ note right
 end note
 
 :Extract Subtitles;
-note right: To ""<name>.<lang>.srt"" next to the output; a failure only warns.
+note right
+    All text subtitles of the configured languages, to
+    ""<name>[.<kind>][.<number>].<lang>.srt"" next to the output;
+    a failure only warns.
+end note
 
 :Clear Work Directories;
 note right: encoded/ and optimized/; the passlog only after a finished encode.

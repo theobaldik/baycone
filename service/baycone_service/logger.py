@@ -19,6 +19,7 @@ class LevelFormatter(colorlog.ColoredFormatter):
         record.levelabbr = LEVEL_ABBREVIATIONS.get(record.levelname, record.levelname)
         return super().format(record)
 
+
 LOGGING_CONFIG = {
     "version": 1,
     "disable_existing_loggers": False,

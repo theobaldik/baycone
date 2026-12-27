@@ -113,6 +113,7 @@ package "baycone <<PyPI: baycone>>" {
         + allowed_containers / video / audio codecs
         + target_* : container, codecs, bitrates, languages
         + limit_* : video bitrate and height, audio bitrate
+        + undefined_* : assumed audio and subtitle language
         + force_video_encode : bool
         + check_free_space : bool
     }

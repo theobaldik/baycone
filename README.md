@@ -24,7 +24,8 @@ plain MP4 that any player handles.
 - Moves the moov atom to the front of the file (`-movflags +faststart`) for instant streaming
 - Keeps the original audio language plus your preferred languages, one track per language at the preferred channel
   count, and drops the rest
-- Optionally extracts text subtitles to UTF-8 `.srt` files next to the output
+- Optionally extracts all text subtitles of the languages you choose to UTF-8 `.srt` files next to the output, named
+  for Jellyfin by their kind (forced, hearing impaired, commentary, ...)
 - Strips all metadata and cover art, and tags every audio track with its language and channel layout
 - Skips files that already meet the target codec / container / bitrate requirements, only remuxes files whose
   container alone differs, and copies the video stream when only the audio needs re-encoding
@@ -123,7 +124,7 @@ defaults:
   target_audio_channel_bitrate: 64  # kbps per channel
   target_audio_languages: [ original, eng, cze ]  # kept in this order
   target_audio_channels: 2          # preferred channel count per language
-  target_subtitle_languages: [ eng, cze ]  # optional, extracted to .srt files
+  target_subtitle_languages: [ ]    # e.g. [ eng, cze ]: all their text subtitles are extracted to .srt files
   undefined_audio_language: ""      # e.g. eng: assumed for audio tracks tagged und or untagged
   undefined_subtitle_language: ""   # the same for subtitles
   check_free_space: true            # wait for disk space, see "Failed and waiting files"
@@ -227,7 +228,7 @@ There is usually no need to override the variables when running in Docker.
 # compose.yml
 services:
   baycone:
-    image: theobaldik/baycone:0.9.0
+    image: theobaldik/baycone:0.10.0
     user: "1000:1000"
     # Comes back after a crash or a reboot; interrupted files are picked up again
     restart: unless-stopped
@@ -286,8 +287,8 @@ Keep machine-specific paths in a `compose.override.yml` — Compose merges it au
 docker compose build
 ```
 
-The Dockerfile uses a multi-stage build: `uv` installs dependencies in a builder stage, and only the virtual environment
-and source are copied into the final `python:3.14-slim` image alongside `ffmpeg`.
+The Dockerfile uses a multi-stage build: `uv` installs Baycone and its dependencies in a builder stage, and only the
+virtual environment is copied into the final `python:3.14-slim` image alongside `ffmpeg`.
 
 ## Running locally (without Docker)
 

@@ -1,9 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [0.10.0] - 2026-12-27
 
 ### Changed
 
+- **Breaking:** Replace `special` of subtitle streams with `flags`, the list of their kinds, in the output of
+  `baycone-cli --info` and in `FileInfo`
 - Extract all text subtitles of each language in `target_subtitle_languages` instead of only the first regular one,
   including forced, hearing-impaired and commentary ones
 - Name extracted subtitles by their kind for Jellyfin, e.g. `movie.forced.cs.srt`, and number those of the same
@@ -193,6 +195,7 @@ _Initial release._
 - Add PlantUML architecture and behavior diagrams in `docs/`
 - Add MIT license
 
+[0.10.0]: https://github.com/theobaldik/baycone/releases/tag/v0.10.0
 [0.9.0]: https://github.com/theobaldik/baycone/releases/tag/v0.9.0
 [0.8.0]: https://github.com/theobaldik/baycone/releases/tag/v0.8.0
 [0.7.0]: https://github.com/theobaldik/baycone/releases/tag/v0.7.0
