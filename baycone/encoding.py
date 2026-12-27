@@ -9,6 +9,7 @@ import shutil
 import tempfile
 import threading
 import time
+from collections import Counter
 from collections.abc import Callable
 from copy import deepcopy
 from datetime import timedelta
@@ -34,7 +35,14 @@ from baycone.errors import (
 )
 from baycone.files import Signature, file_signature, fsync, fsync_dir, write_atomic
 from baycone.settings import EncodingSettings, FFmpegTools
-from baycone.subtitles import SRT_CODECS, SubtitleStream, ensure_utf8, language_suffix, select_subtitle_streams
+from baycone.subtitles import (
+    SRT_CODECS,
+    SubtitleStream,
+    ensure_utf8,
+    language_suffix,
+    select_subtitle_streams,
+    subtitle_flags,
+)
 
 log = logging.getLogger(__name__)
 
@@ -208,14 +216,17 @@ class Job:
     def optimized_path(self) -> Path:
         return self.optimized_dir / self.output_file.name
 
-    def subtitle_path(self, lang: str) -> Path:
+    def subtitle_path(self, lang: str, flags: tuple[str, ...] = (), number: int = 1) -> Path:
         """
-        Gives the path subtitles of a language are extracted to.
+        Gives the path subtitles are extracted to, named the way Jellyfin reads it.
 
         :param lang: ISO 639-2 code
-        :return: `<output>.<lang>.srt`, with the ISO 639-1 code where the language has one
+        :param flags: the kind of subtitles, `SubtitleStream.flags`
+        :param number: tells subtitles of the same language and kind apart, left out of the name for the first ones
+        :return: `<output>[.<flag>...][.<number>].<lang>.srt`, with the ISO 639-1 code where the language has one
         """
-        return self.output_file.with_suffix(f".{language_suffix(lang)}.srt")
+        parts = [*flags, *([str(number)] if number > 1 else []), language_suffix(lang)]
+        return self.output_file.with_suffix(f".{'.'.join(parts)}.srt")
 
     @staticmethod
     def _clear(directory: Path) -> None:
@@ -357,7 +368,7 @@ class Analyzer:
                     index=index,
                     codec=stream.get("codec_name", ""),
                     lang=_language(stream),
-                    special=_is_special(stream),
+                    flags=subtitle_flags(stream.get("disposition", {})),
                 )
             )
 
@@ -654,8 +665,8 @@ class Encoder:
         log.info(f"Audio: {', '.join(tracks) or 'none'}; {dropped} track(s) dropped")
 
         if self._settings.target_subtitle_languages:
-            languages = [s.lang for s in file_info.subtitle_tracks]
-            log.info(f"Subtitles: {', '.join(languages) or 'none'} extracted")
+            subtitles = [f"{s.lang} ({', '.join(s.flags)})" if s.flags else s.lang for s in file_info.subtitle_tracks]
+            log.info(f"Subtitles: {', '.join(subtitles) or 'none'} extracted")
 
     def _log_progress(self, process: subprocess.Popen, step: str) -> None:
         """Each update goes to `on_progress`, every ten percent to the log at DEBUG level."""
@@ -852,9 +863,12 @@ class Encoder:
     def _extract_subtitles(self) -> None:
         """Never fails the file: the video is already done and a retry would encode it all over again."""
         file_info = self._processing_file
+        numbers: Counter[Path] = Counter()
 
         for stream in file_info.subtitle_tracks:
-            path = self._job.subtitle_path(stream.lang)
+            path = self._job.subtitle_path(stream.lang, stream.flags)
+            numbers[path] += 1
+            path = self._job.subtitle_path(stream.lang, stream.flags, numbers[path])
             try:
                 cmd = ffmpeg.get_cmd_extract_subtitle(
                     file_info.file_path,

@@ -95,7 +95,7 @@ class EncodingSettings(Serializable):
     target_audio_languages: list[str] = field(default_factory=lambda: ["original", "eng", "cze"])
     target_audio_channels: int = 2
 
-    # Text subtitles of these languages are extracted to `<name>.<lang>.srt` next to the output file
+    # All text subtitles of these languages are extracted next to the output file, see `Job.subtitle_path()`
     target_subtitle_languages: list[str] = field(default_factory=list)
 
     # Assumed for streams tagged `und` or not tagged at all, before the selection; empty keeps `und`

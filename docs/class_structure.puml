@@ -52,7 +52,7 @@ package "baycone <<PyPI: baycone>>" {
         + first_pass_path : Path
         + encoding_path : Path
         + optimized_path : Path
-        + subtitle_path(lang : str) : Path
+        + subtitle_path(lang : str, flags : tuple<str>, number : int) : Path
         + clear_workdirs()
         + clear_passlog()
     }
@@ -106,7 +106,7 @@ package "baycone <<PyPI: baycone>>" {
         + index : int
         + codec : str
         + lang : str
-        + special : bool
+        + flags : tuple<str>
     }
 
     class EncodingSettings <<dataclass>> {

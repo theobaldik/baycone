@@ -135,7 +135,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         type=_language,
         default=[],
         metavar="LANG",
-        help="subtitle language to extract, repeatable",
+        help="language to extract all text subtitles of, repeatable",
     )
     parser.add_argument(
         "--undefined-language",

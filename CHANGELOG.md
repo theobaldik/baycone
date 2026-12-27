@@ -4,6 +4,10 @@
 
 ### Changed
 
+- Extract all text subtitles of each language in `target_subtitle_languages` instead of only the first regular one,
+  including forced, hearing-impaired and commentary ones
+- Name extracted subtitles by their kind for Jellyfin, e.g. `movie.forced.cs.srt`, and number those of the same
+  language and kind, e.g. `movie.2.cs.srt`
 - Shorten the log levels in the service's output to `DBG`, `INF`, `WRN`, `ERR` and `CRT`
 
 ## [0.9.0] - 2026-11-18

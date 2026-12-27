@@ -49,8 +49,8 @@ defaults:
   # for a network share that reports a free space that is not really there to use.
   check_free_space: true
 
-  # Text subtitles extracted to '<name>.<2-letter lang>.srt' (e.g. movie.cs.srt) next to the processed file, always
-  # as UTF-8. ISO 639-2 codes, in this order, one per language. Bitmap subtitles (PGS, VobSub) are skipped.
+  # Languages (ISO 639-2) whose text subtitles are all extracted next to the processed file, always as UTF-8 and named
+  # for Jellyfin: movie.cs.srt, movie.forced.cs.srt, movie.2.cs.srt. Bitmap subtitles (PGS, VobSub) are skipped.
   # Empty (default) disables the extraction.
   target_subtitle_languages: [ ]
 

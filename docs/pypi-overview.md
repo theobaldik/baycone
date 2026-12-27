@@ -57,7 +57,7 @@ baycone-cli movie.mkv --info                   # print the analysis as JSON and 
 | `-v`, `--video-bitrate`         | `2250`                 | Target video bitrate in kbps                            |
 | `-a`, `--audio-bitrate`         | `64`                   | Target audio bitrate per channel in kbps                |
 | `--codec`                       | `h264`                 | Target video codec, `h264` or `hevc`                    |
-| `--subtitles`                   | none                   | Subtitle language to extract to `.srt`, repeatable      |
+| `--subtitles`                   | none                   | Language to extract all text subtitles of, repeatable   |
 | `--undefined-language`          | keep `und`             | Audio language assumed for tracks without one           |
 | `--undefined-subtitle-language` | keep `und`             | Subtitle language assumed for streams without one       |
 | `--start`, `--end`              | none                   | Cut from / at a position, `[[HH:]MM:]SS[.fff]`          |

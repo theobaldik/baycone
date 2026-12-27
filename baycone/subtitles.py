@@ -16,15 +16,28 @@ log = logging.getLogger(__name__)
 TEXT_SUBTITLE_CODECS = {"subrip", "srt", "ass", "ssa", "mov_text", "webvtt", "text"}
 SRT_CODECS = {"subrip", "srt"}
 
+# ffprobe disposition -> its part of the file name. Jellyfin knows `forced`, `sdh` and `cc` as flags and shows the rest
+# as the title; its `hi` flag is avoided, it also means Hindi
+SUBTITLE_FLAGS: dict[str, str] = {
+    "forced": "forced",
+    "hearing_impaired": "sdh",
+    "captions": "cc",
+    "comment": "commentary",
+    "descriptions": "descriptions",
+    "visual_impaired": "descriptions",
+    "karaoke": "karaoke",
+    "lyrics": "lyrics",
+}
+
 
 @dataclass
 class SubtitleStream:
-    """A probed subtitle stream."""
+    """A probed subtitle stream; `flags` tell its kind (`forced`, `sdh`, ...), empty for regular subtitles."""
 
     index: int  # Position among the subtitle streams only, used as `0:s:{index}`
     codec: str = ""
     lang: str = ""
-    special: bool = False
+    flags: tuple[str, ...] = ()
 
 
 def select_subtitle_streams(streams: list[SubtitleStream], settings: EncodingSettings) -> list[SubtitleStream]:
@@ -33,16 +46,21 @@ def select_subtitle_streams(streams: list[SubtitleStream], settings: EncodingSet
 
     :param streams: probed subtitle streams
     :param settings: `target_subtitle_languages` decides the selection
-    :return: the first text stream of each language, in that order; languages without one are skipped
+    :return: every text stream of each language, in that order; languages without one are skipped
     """
-    candidates = [s for s in streams if s.codec in TEXT_SUBTITLE_CODECS and not s.special]
+    candidates = [s for s in streams if s.codec in TEXT_SUBTITLE_CODECS]
     languages = dict.fromkeys(normalize_language(lang) for lang in settings.target_subtitle_languages)
+    return [s for language in languages for s in candidates if s.lang == language]
 
-    selected = []
-    for language in languages:
-        if stream := next((s for s in candidates if s.lang == language), None):
-            selected.append(stream)
-    return selected
+
+def subtitle_flags(disposition: dict[str, int]) -> tuple[str, ...]:
+    """
+    Tells the kind of subtitles.
+
+    :param disposition: the stream's ffprobe `disposition`
+    :return: its `SUBTITLE_FLAGS`, empty for regular subtitles
+    """
+    return tuple(dict.fromkeys(flag for name, flag in SUBTITLE_FLAGS.items() if disposition.get(name)))
 
 
 def language_suffix(lang: str) -> str:

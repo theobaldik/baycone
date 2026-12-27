@@ -1,7 +1,7 @@
 import pytest
 
 from baycone.settings import EncodingSettings
-from baycone.subtitles import SubtitleStream, ensure_utf8, language_suffix, select_subtitle_streams
+from baycone.subtitles import SubtitleStream, ensure_utf8, language_suffix, select_subtitle_streams, subtitle_flags
 
 
 def stream(index: int, lang: str, codec: str = "subrip", **kwargs) -> SubtitleStream:
@@ -20,8 +20,11 @@ class TestSelect:
     def test_follows_the_configured_order(self):
         assert select([stream(0, "eng"), stream(1, "ces")], ["ces", "eng"]) == [1, 0]
 
-    def test_one_stream_per_language(self):
-        assert select([stream(0, "eng"), stream(1, "eng")], ["eng", "eng"]) == [0]
+    def test_every_stream_of_a_language_in_the_source_order(self):
+        assert select([stream(0, "eng"), stream(1, "ces"), stream(2, "eng")], ["eng", "ces"]) == [0, 2, 1]
+
+    def test_repeated_language_selects_its_streams_once(self):
+        assert select([stream(0, "ces")], ["ces", "cze"]) == [0]
 
     def test_bibliographic_codes_are_normalized(self):
         assert select([stream(0, "ces")], ["cze"]) == [0]
@@ -33,11 +36,37 @@ class TestSelect:
     def test_bitmap_subtitles_are_skipped(self, codec):
         assert select([stream(0, "eng", codec)], ["eng"]) == []
 
-    def test_a_text_stream_wins_over_a_bitmap_one(self):
+    def test_a_text_stream_is_selected_next_to_a_bitmap_one(self):
         assert select([stream(0, "eng", "hdmv_pgs_subtitle"), stream(1, "eng", "ass")], ["eng"]) == [1]
 
-    def test_special_streams_are_skipped(self):
-        assert select([stream(0, "eng", special=True), stream(1, "eng")], ["eng"]) == [1]
+    def test_flagged_streams_are_selected(self):
+        assert select([stream(0, "eng", flags=("commentary",)), stream(1, "eng")], ["eng"]) == [0, 1]
+
+
+class TestFlags:
+    def test_regular_subtitles_have_none(self):
+        assert subtitle_flags({}) == ()
+        assert subtitle_flags({"default": 1, "original": 1, "forced": 0}) == ()
+
+    @pytest.mark.parametrize(
+        "disposition, flag",
+        [
+            ("forced", "forced"),
+            ("hearing_impaired", "sdh"),
+            ("captions", "cc"),
+            ("comment", "commentary"),
+            ("descriptions", "descriptions"),
+            ("visual_impaired", "descriptions"),
+            ("karaoke", "karaoke"),
+            ("lyrics", "lyrics"),
+        ],
+    )
+    def test_named_by_the_disposition(self, disposition, flag):
+        assert subtitle_flags({disposition: 1}) == (flag,)
+
+    def test_several_dispositions_are_combined_without_repeating(self):
+        assert subtitle_flags({"hearing_impaired": 1, "forced": 1}) == ("forced", "sdh")
+        assert subtitle_flags({"descriptions": 1, "visual_impaired": 1}) == ("descriptions",)
 
 
 class TestLanguageSuffix:

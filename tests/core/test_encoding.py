@@ -141,6 +141,12 @@ class TestJobPaths:
         job = job_for(tmp_path / "movie.mkv")
         assert job.subtitle_path("ces") == job.output_file.with_suffix(".cs.srt")
 
+    def test_subtitles_are_named_by_kind_and_number_before_the_language(self, tmp_path):
+        job = job_for(tmp_path / "Movie (2020).mkv")
+        assert job.subtitle_path("ces", ("forced",)).name == "Movie (2020).forced.cs.srt"
+        assert job.subtitle_path("ces", ("forced", "sdh"), 2).name == "Movie (2020).forced.sdh.2.cs.srt"
+        assert job.subtitle_path("ces", number=2).name == "Movie (2020).2.cs.srt"
+
 
 class TestGetFfprobeResult:
     def test_returns_parsed_dict_on_success(self, media_file):
@@ -688,15 +694,19 @@ class TestSubtitles:
         settings.target_subtitle_languages = ["eng", "cze"]
         info = analyze(media_file, make_ffprobe_output(subtitles=self.SUBTITLES))
         assert [s.index for s in info.subtitle_streams] == [0, 1, 2, 3]
-        assert [(s.index, s.lang) for s in info.subtitle_tracks] == [(3, "eng"), (1, "ces")]
+        assert [(s.index, s.lang, s.flags) for s in info.subtitle_tracks] == [
+            (2, "eng", ("commentary",)),
+            (3, "eng", ()),
+            (1, "ces", ()),
+        ]
 
     def test_analyzer_selects_nothing_by_default(self, media_file, settings):
         info = analyze(media_file, make_ffprobe_output(subtitles=self.SUBTITLES))
         assert info.subtitle_tracks == []
 
-    def _extract(self, media_file, settings, run_ffmpeg: MagicMock) -> Encoder:
+    def _extract(self, media_file, settings, run_ffmpeg: MagicMock, subtitles: list[dict] | None = None) -> Encoder:
         settings.target_subtitle_languages = ["eng", "cze"]
-        info = analyze(media_file, make_ffprobe_output(subtitles=self.SUBTITLES))
+        info = analyze(media_file, make_ffprobe_output(subtitles=subtitles or self.SUBTITLES))
         encoder = encoder_for(info)
         encoder._job.output_file.parent.mkdir(parents=True, exist_ok=True)
         with patch.object(encoder, "_run_ffmpeg", run_ffmpeg):
@@ -704,17 +714,34 @@ class TestSubtitles:
         return encoder
 
     def test_extracts_each_track_next_to_the_processed_file(self, media_file, settings):
-        run_ffmpeg = MagicMock(side_effect=lambda cmd, step: Path(cmd[-1]).write_text("text"))
+        run_ffmpeg = MagicMock(side_effect=lambda cmd, step, path: path.write_text("text"))
         encoder = self._extract(media_file, settings, run_ffmpeg)
-        info = encoder._job
         cmds = [call.args[0] for call in run_ffmpeg.call_args_list]
-        assert [cmd[cmd.index("-map") + 1] for cmd in cmds] == ["0:s:3", "0:s:1"]
-        assert [Path(cmd[-1]) for cmd in cmds] == [info.subtitle_path("eng"), info.subtitle_path("ces")]
-        assert info.subtitle_path("ces").name == "movie.cs.srt"
+        assert [cmd[cmd.index("-map") + 1] for cmd in cmds] == ["0:s:2", "0:s:3", "0:s:1"]
+        names = ["movie.commentary.en.srt", "movie.en.srt", "movie.cs.srt"]
+        assert [Path(cmd[-1]) for cmd in cmds] == [encoder._job.output_file.with_name(name) for name in names]
+        assert all(encoder._job.output_file.with_name(name).is_file() for name in names)
+
+    def test_same_language_and_kind_are_numbered(self, media_file, settings):
+        forced = {"disposition": {"forced": 1}}
+        subtitles = [
+            {"codec_name": "subrip", "tags": {"language": lang}, **extra}
+            for lang, extra in [("eng", {}), ("eng", forced), ("eng", {}), ("eng", forced), ("cze", {}), ("eng", {})]
+        ]
+        run_ffmpeg = MagicMock(side_effect=lambda cmd, step, path: path.write_text("text"))
+        self._extract(media_file, settings, run_ffmpeg, subtitles)
+        assert [call.args[2].name for call in run_ffmpeg.call_args_list] == [
+            "movie.en.srt",
+            "movie.forced.en.srt",
+            "movie.2.en.srt",
+            "movie.forced.2.en.srt",
+            "movie.3.en.srt",
+            "movie.cs.srt",
+        ]
 
     def test_failure_is_not_fatal_and_leaves_no_partial_file(self, media_file, settings, caplog):
-        def fail(cmd, step):
-            Path(cmd[-1]).write_text("partial")
+        def fail(cmd, step, path):
+            path.write_text("partial")
             raise subprocess.CalledProcessError(1, cmd, stderr="boom")
 
         encoder = self._extract(media_file, settings, MagicMock(side_effect=fail))
